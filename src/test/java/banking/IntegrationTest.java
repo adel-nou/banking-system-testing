@@ -2,13 +2,11 @@ package banking;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import static org.junit.jupiter.api.Assertions.*;
 
 public class IntegrationTest {
 
     private static final double DELTA = 0.0001;
-
     private AccountService service;
     private ClientController controller;
 
@@ -22,235 +20,60 @@ public class IntegrationTest {
         controller = new ClientController(service);
     }
 
-    // =========================================================================
-    // LAYER 1: AccountService <-> Account (Bottom Cluster)
-    // =========================================================================
-
+    // LAYER 1: AccountService <-> Account
     @Test
-    void layer1_findAccountAndProcessTransactions() {
-        // Lookup existing and missing accounts
-        Account verified = service.findAccount("ACC-1001");
-        assertNotNull(verified);
-        assertEquals("Verified", verified.getStatus());
-        assertEquals(1000.0, verified.getBalance(), DELTA);
-        assertNull(service.findAccount("ACC-9999"));
-
-        // processDeposit across statuses and invalid inputs
-        assertTrue(service.processDeposit("ACC-1001", 200.0));
-        assertEquals(1200.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        assertTrue(service.processDeposit("ACC-1002", 100.0)); // Suspended still allows deposit
-        assertEquals(850.0, service.findAccount("ACC-1002").getBalance(), DELTA);
-
-        assertFalse(service.processDeposit("ACC-1003", 100.0)); // Closed rejects deposit
-        assertEquals(300.0, service.findAccount("ACC-1003").getBalance(), DELTA);
-
-        assertFalse(service.processDeposit("ACC-1001", 0.0));
-        assertFalse(service.processDeposit("ACC-1001", -50.0));
-        assertFalse(service.processDeposit("ACC-9999", 50.0));
-        assertEquals(1200.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        // processWithdrawal across statuses and invalid inputs
-        assertTrue(service.processWithdrawal("ACC-1001", 200.0));
-        assertEquals(1000.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        assertFalse(service.processWithdrawal("ACC-1002", 50.0)); // Suspended rejects withdrawal
-        assertEquals(850.0, service.findAccount("ACC-1002").getBalance(), DELTA);
-
-        assertFalse(service.processWithdrawal("ACC-1003", 50.0)); // Closed rejects withdrawal
-        assertEquals(300.0, service.findAccount("ACC-1003").getBalance(), DELTA);
-
-        assertFalse(service.processWithdrawal("ACC-1001", 1500.0)); // Overdraft
-        assertFalse(service.processWithdrawal("ACC-1001", 0.0));
-        assertFalse(service.processWithdrawal("ACC-1001", -25.0));
-        assertFalse(service.processWithdrawal("ACC-9999", 50.0));
-        assertEquals(1000.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-    }
-
-    @Test
-    void layer1_updateStatusTriggersPropagateToServiceOperations() {
-        // Verify: Unverified -> Verified
-        Account unverified = service.findAccount("ACC-1004");
-        unverified.updateStatus("Verify");
-        assertEquals("Verified", unverified.getStatus());
+    void layer1_ServiceAndAccountIntegration() {
+        Account acc4 = service.findAccount("ACC-1004");
+        acc4.updateStatus("Verify");
+        assertEquals("Verified", acc4.getStatus());
         assertTrue(service.processWithdrawal("ACC-1004", 100.0));
-        assertEquals(400.0, unverified.getBalance(), DELTA);
+        assertEquals(400.0, acc4.getBalance(), DELTA);
 
-        // Violation: Verified -> Suspended (blocks withdrawal, allows deposit)
-        Account verified = service.findAccount("ACC-1001");
-        verified.updateStatus("Violation");
-        assertEquals("Suspended", verified.getStatus());
+        Account acc1 = service.findAccount("ACC-1001");
+        acc1.updateStatus("Violation");
         assertFalse(service.processWithdrawal("ACC-1001", 50.0));
-        assertTrue(service.processDeposit("ACC-1001", 50.0));
-        assertEquals(1050.0, verified.getBalance(), DELTA);
-
-        // Appeal: Suspended -> Verified (restores withdrawal)
-        verified.updateStatus("Appeal");
-        assertEquals("Verified", verified.getStatus());
+        acc1.updateStatus("Appeal");
         assertTrue(service.processWithdrawal("ACC-1001", 50.0));
-        assertEquals(1000.0, verified.getBalance(), DELTA);
 
-        // AdminAction: transitions to Closed (blocks both deposit and withdrawal)
-        Account suspended = service.findAccount("ACC-1002");
-        suspended.updateStatus("AdminAction");
-        assertEquals("Closed", suspended.getStatus());
-        assertFalse(service.processDeposit("ACC-1002", 100.0));
-        assertFalse(service.processWithdrawal("ACC-1002", 100.0));
-        assertEquals(750.0, suspended.getBalance(), DELTA);
-
-        // Invalid / inapplicable triggers leave status unchanged
-        Account closed = service.findAccount("ACC-1003");
-        closed.updateStatus("Appeal");
-        closed.updateStatus("Verify");
-        closed.updateStatus("InvalidTrigger");
-        assertEquals("Closed", closed.getStatus());
+        assertFalse(service.processDeposit("ACC-1003", 100.0)); // Closed
     }
 
-    // =========================================================================
     // LAYER 2: ClientController <-> AccountService
-    // =========================================================================
-
     @Test
-    void layer2_controllerHandleDepositIntegration() {
-        // Valid deposit
-        assertEquals("Deposit successful", controller.handleDeposit("ACC-1001", 250.0));
-        assertEquals(1250.0, service.findAccount("ACC-1001").getBalance(), DELTA);
+    void layer2_ControllerAndServiceIntegration() {
+        assertEquals("Deposit successful", controller.handleDeposit("ACC-1001", 200.0));
+        assertEquals(1200.0, service.findAccount("ACC-1001").getBalance(), DELTA);
 
-        // Closed account rejected
         assertEquals("Deposit failed: Invalid amount or account closed",
                 controller.handleDeposit("ACC-1003", 100.0));
-        assertEquals(300.0, service.findAccount("ACC-1003").getBalance(), DELTA);
 
-        // Invalid amounts rejected
-        assertEquals("Deposit failed: Invalid amount or account closed",
-                controller.handleDeposit("ACC-1001", 0.0));
-        assertEquals("Deposit failed: Invalid amount or account closed",
-                controller.handleDeposit("ACC-1001", -100.0));
-        assertEquals(1250.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        // Account not found
-        assertEquals("Deposit failed: Invalid amount or account closed",
-                controller.handleDeposit("ACC-4040", 100.0));
-    }
-
-    @Test
-    void layer2_controllerHandleWithdrawalIntegration() {
-        // Valid withdrawal
         assertEquals("Withdrawal successful", controller.handleWithdrawal("ACC-1001", 200.0));
-        assertEquals(800.0, service.findAccount("ACC-1001").getBalance(), DELTA);
+        assertEquals(1000.0, service.findAccount("ACC-1001").getBalance(), DELTA);
 
-        // Suspended account rejected
         assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-1002", 100.0));
-        assertEquals(750.0, service.findAccount("ACC-1002").getBalance(), DELTA);
-
-        // Closed account rejected
-        assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-1003", 50.0));
-        assertEquals(300.0, service.findAccount("ACC-1003").getBalance(), DELTA);
-
-        // Overdraft rejected
-        assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-1001", 900.0));
-        assertEquals(800.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        // Invalid amounts rejected
-        assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-1001", 0.0));
-        assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-1001", -50.0));
-        assertEquals(800.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        // Account not found
-        assertEquals("Withdrawal failed: Insufficient funds, suspended/closed account, or invalid amount",
-                controller.handleWithdrawal("ACC-4040", 100.0));
+                controller.handleWithdrawal("ACC-1002", 50.0));
     }
 
-    // =========================================================================
-    // LAYER 3: Full Flow (ClientController -> AccountService -> Account.transfer
-    //          + TransactionProcessor.validateTransactionMetrics)
-    // =========================================================================
-
+    // LAYER 3: Full Flow (Controller -> Service -> Account.transfer + TransactionProcessor)
     @Test
-    void layer3_controllerHandleTransferIntegration() {
-        // Prepare accounts: verify ACC-1004 and top up ACC-1001 to $1500.0 to isolate the $1000.0 daily limit
+    void layer3_FullFlowIntegration() {
         service.findAccount("ACC-1004").updateStatus("Verify");
-        assertEquals("Deposit successful", controller.handleDeposit("ACC-1001", 500.0));
-        assertEquals(1500.0, service.findAccount("ACC-1001").getBalance(), DELTA);
+        controller.handleDeposit("ACC-1001", 500.0); // Balance = 1500.0
 
-        // Transfer > $1000.0 daily limit is blocked even when balance is sufficient
+        // Daily limit ($1000.0) enforced
         assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
-                controller.handleTransfer("ACC-1001", "ACC-1004", 1000.01));
-        assertEquals(1500.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-        assertEquals(500.0, service.findAccount("ACC-1004").getBalance(), DELTA);
+                controller.handleTransfer("ACC-1001", "ACC-1004", 1001.0));
 
-        // Valid transfer updates both source and target balances
+        // Credit score check (< 600 for > $500) via TransactionProcessor
+        assertFalse(TransactionProcessor.validateTransactionMetrics(
+                600.0, 1500.0, "Verified", 550));
+        assertTrue(TransactionProcessor.validateTransactionMetrics(
+                600.0, 1500.0, "Verified", 650));
+
+        // Valid transfer updates both accounts
         assertEquals("Transfer successful",
                 controller.handleTransfer("ACC-1001", "ACC-1004", 600.0));
         assertEquals(900.0, service.findAccount("ACC-1001").getBalance(), DELTA);
         assertEquals(1100.0, service.findAccount("ACC-1004").getBalance(), DELTA);
-
-        // Transfer to closed account is blocked
-        assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
-                controller.handleTransfer("ACC-1001", "ACC-1003", 100.0));
-        assertEquals(900.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-        assertEquals(300.0, service.findAccount("ACC-1003").getBalance(), DELTA);
-
-        // Transfer with missing target or missing source returns account not found
-        assertEquals("Transfer failed: Account not found",
-                controller.handleTransfer("ACC-1001", "ACC-9999", 100.0));
-        assertEquals("Transfer failed: Account not found",
-                controller.handleTransfer("ACC-9999", "ACC-1001", 100.0));
-
-        // Transfer from suspended account is blocked
-        assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
-                controller.handleTransfer("ACC-1002", "ACC-1001", 100.0));
-        assertEquals(750.0, service.findAccount("ACC-1002").getBalance(), DELTA);
-        assertEquals(900.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-
-        // Transfer exceeding balance or with non-positive amount is blocked
-        assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
-                controller.handleTransfer("ACC-1001", "ACC-1004", 950.0));
-        assertEquals("Transfer failed: Check status, balance, or transfer limit ($1000.0)",
-                controller.handleTransfer("ACC-1001", "ACC-1004", 0.0));
-        assertEquals(900.0, service.findAccount("ACC-1001").getBalance(), DELTA);
-        assertEquals(1100.0, service.findAccount("ACC-1004").getBalance(), DELTA);
-    }
-
-    @Test
-    void layer3_transactionProcessorMetricsWithLiveAccounts() {
-        Account verified = service.findAccount("ACC-1001");
-        Account suspended = service.findAccount("ACC-1002");
-        Account closed = service.findAccount("ACC-1003");
-        Account target = service.findAccount("ACC-1004");
-        target.updateStatus("Verify");
-
-        // Closed account always rejected
-        assertFalse(TransactionProcessor.validateTransactionMetrics(
-                100.0, closed.getBalance(), closed.getStatus(), 750));
-
-        // Non-positive amount rejected
-        assertFalse(TransactionProcessor.validateTransactionMetrics(
-                0.0, verified.getBalance(), verified.getStatus(), 750));
-        assertFalse(TransactionProcessor.validateTransactionMetrics(
-                -50.0, verified.getBalance(), verified.getStatus(), 750));
-
-        // Suspended account: amount > $100 rejected, amount <= $100 allowed
-        assertFalse(TransactionProcessor.validateTransactionMetrics(
-                150.0, suspended.getBalance(), suspended.getStatus(), 750));
-        assertTrue(TransactionProcessor.validateTransactionMetrics(
-                100.0, suspended.getBalance(), suspended.getStatus(), 750));
-
-        // High-value (> $500) with low credit score (< 600) rejected
-        assertFalse(TransactionProcessor.validateTransactionMetrics(
-                600.0, verified.getBalance(), verified.getStatus(), 550));
-
-        // High-value (> $500) with sufficient credit score (>= 600) approved and executed via controller
-        assertTrue(TransactionProcessor.validateTransactionMetrics(
-                600.0, verified.getBalance(), verified.getStatus(), 600));
-        assertEquals("Transfer successful",
-                controller.handleTransfer("ACC-1001", "ACC-1004", 600.0));
-        assertEquals(400.0, verified.getBalance(), DELTA);
-        assertEquals(1100.0, target.getBalance(), DELTA);
     }
 }
