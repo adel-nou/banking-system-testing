@@ -6,28 +6,28 @@
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-      background: #f3f4f6;
+      background: linear-gradient(135deg,#04150c 0%,#0a2e1a 45%,#14532d 75%,#3f6212 100%);
       margin: 0;
       padding: 40px 16px;
       display: flex;
       justify-content: center;
     }
     .container {
-      background: #fff;
+      background: #0d2417;
       width: 780px;
       padding: 28px;
       border-radius: 12px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.55); border-top: 5px solid #b8e62e;
     }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    h2 { margin: 0; color: #111827; font-size: 20px; }
+    h2 { margin: 0; color: #f2f7e9; font-size: 20px; }
     #logoutBtn {
-      background: #e5e7eb; color: #111827; padding: 6px 14px; font-size: 13px;
+      background: #1c3d28; color: #f2f7e9; padding: 6px 14px; font-size: 13px;
       border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
     }
     table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
-    th, td { padding: 10px 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
-    th { background: #f9fafb; color: #374151; font-weight: 600; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #23402c; text-align: left; }
+    th { background: #122e1e; color: #c9d8bd; font-weight: 600; }
     .badge {
       padding: 3px 10px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 600;
     }
@@ -42,12 +42,12 @@
     }
     .btn-verify { background: #16a34a; }
     .btn-suspend { background: #ea580c; }
-    .btn-appeal { background: #2563eb; }
+    .btn-appeal { background: #b8e62e; }
     .btn-close { background: #dc2626; }
-    .actions button:disabled { background: #9ca3af; cursor: not-allowed; opacity: 0.65; }
+    .actions button:disabled { background: #3a4a3a; color: #9db29a; cursor: not-allowed; opacity: 0.65; }
     .log-box {
-      background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;
-      padding: 12px 16px; font-size: 13px; color: #374151;
+      background: #122e1e; border: 1px solid #23402c; border-radius: 8px;
+      padding: 12px 16px; font-size: 13px; color: #c9d8bd;
     }
     .log-box ul { margin: 8px 0 0; padding-left: 18px; }
   </style>
