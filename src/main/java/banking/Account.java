@@ -1,7 +1,8 @@
 package banking;
 
 /**
- * Represents a Bank Account with balance, status, and transaction capabilities.
+ * Account class exactly as supplied in the instructor's BankingSystemCodePackage
+ * (made public and moved to its own file so the tests can use it).
  */
 public class Account {
     private String accountNumber;
@@ -37,7 +38,7 @@ public class Account {
         if (status.equals("Closed") || status.equals("Suspended")) {
             return false;
         }
-        if (amount <= 0 || amount > transferLimit || amount > balance) {
+        if (amount <= 0 || amount >= transferLimit || amount > balance) {
             return false;
         }
         if (targetAccount == null || targetAccount.getStatus().equals("Closed")) {
