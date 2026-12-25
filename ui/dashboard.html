@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Client Account Dashboard</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+      margin: 0;
+    }
+    .card {
+      background: #ffffff;
+      width: 420px;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    h2 { margin: 0; color: #111827; font-size: 20px; }
+    #logoutBtn {
+      background: #e5e7eb;
+      color: #111827;
+      padding: 6px 12px;
+      font-size: 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    #logoutBtn:hover { background: #d1d5db; }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 14px;
+      color: #374151;
+    }
+    .value { font-weight: 600; color: #111827; }
+    .badge {
+      padding: 4px 12px;
+      border-radius: 999px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .Verified { background: #16a34a; }
+    .Suspended { background: #ea580c; }
+    .Closed { background: #dc2626; }
+    .Unverified { background: #6b7280; }
+    hr { border: none; border-top: 1px solid #e5e7eb; margin: 18px 0; }
+    label { display: block; font-size: 13px; font-weight: 500; margin: 12px 0 4px; color: #374151; }
+    input[type="text"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    input[type="text"]:focus { outline: none; border-color: #2563eb; }
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .buttons button, #statementBtn {
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .buttons button:hover:not(:disabled) { background: #1d4ed8; }
+    button:disabled { background: #9ca3af !important; cursor: not-allowed; opacity: 0.7; }
+    #statementBtn { width: 100%; margin-top: 8px; background: #374151; }
+    #statementBtn:hover { background: #1f2937; }
+    #notification {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+    }
+    .success { background: #dcfce7; color: #166534; border: 1px solid #86efac; display: block !important; }
+    .error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; display: block !important; }
+    #statementBox {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      font-size: 12px;
+      display: none;
+    }
+    #statementBox ul { margin: 6px 0 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h2>Client Account</h2>
+      <button id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+
+    <div class="row"><span>Client Name</span><span id="clientName" class="value"></span></div>
+    <div class="row"><span>Account Number</span><span id="accountNumber" class="value"></span></div>
+    <div class="row"><span>Balance</span><span id="balanceDisplay" class="value"></span></div>
+    <div class="row"><span>Account Status</span><span id="statusLabel" class="badge"></span></div>
+
+    <hr />
+
+    <label for="amountInput">Amount ($)</label>
+    <input id="amountInput" type="text" placeholder="Enter amount (e.g. 200)" />
+
+    <label for="recipientInput">Recipient Account (for Transfer)</label>
+    <input id="recipientInput" type="text" placeholder="e.g. ACC-2002" />
+
+    <div class="buttons">
+      <button id="depositBtn" onclick="doDeposit()">Deposit</button>
+      <button id="withdrawBtn" onclick="doWithdraw()">Withdraw</button>
+      <button id="transferBtn" onclick="doTransfer()">Transfer</button>
+    </div>
+    <button id="statementBtn" onclick="toggleStatement()">View Statement</button>
+
+    <div id="notification"></div>
+    <div id="statementBox"><strong>Recent Transactions:</strong><ul id="statementList"></ul></div>
+  </div>
+
+  <script>
+    const raw = sessionStorage.getItem("activeAccount");
+    if (!raw) {
+      window.location.href = "login.html";
+    }
+    const account = JSON.parse(raw);
+    let balance = account.balance;
+    const status = account.status;
+    const history = [];
+
+    function render() {
+      document.getElementById("clientName").textContent = account.name;
+      document.getElementById("accountNumber").textContent = account.id;
+      document.getElementById("balanceDisplay").textContent = "$" + balance.toFixed(2);
+
+      const badge = document.getElementById("statusLabel");
+      badge.textContent = status;
+      badge.className = "badge " + status;
+
+      const dep = document.getElementById("depositBtn");
+      const wit = document.getElementById("withdrawBtn");
+      const trf = document.getElementById("transferBtn");
+
+      if (status === "Verified") {
+        dep.disabled = false; wit.disabled = false; trf.disabled = false;
+      } else if (status === "Suspended") {
+        dep.disabled = false; wit.disabled = true; trf.disabled = true;
+      } else {
+        dep.disabled = true; wit.disabled = true; trf.disabled = true;
+      }
+    }
+
+    function notify(msg, isError) {
+      const box = document.getElementById("notification");
+      box.textContent = msg;
+      box.className = isError ? "error" : "success";
+    }
+
+    function parseAmount() {
+      const rawVal = document.getElementById("amountInput").value.trim();
+      if (!rawVal) { notify("Please enter an amount.", true); return null; }
+      if (!/^-?\d+(\.\d{1,2})?$/.test(rawVal)) {
+        notify("Amount must be a valid number (max 2 decimals).", true); return null;
+      }
+      const val = parseFloat(rawVal);
+      if (val <= 0) { notify("Amount must be greater than zero.", true); return null; }
+      return val;
+    }
+
+    function logTx(text) {
+      history.push(text);
+      document.getElementById("statementList").innerHTML = history.map(i => `<li>${i}</li>`).join("");
+    }
+
+    function doDeposit() {
+      const amt = parseAmount();
+      if (amt === null) return;
+      balance += amt;
+      logTx(`Deposit: +$${amt.toFixed(2)}`);
+      notify(`Deposit successful. New balance: $${balance.toFixed(2)}`, false);
+      render();
+    }
+
+    function doWithdraw() {
+      const amt = parseAmount();
+      if (amt === null) return;
+      if (amt > balance) { notify("Insufficient funds.", true); return; }
+      balance -= amt;
+      logTx(`Withdraw: -$${amt.toFixed(2)}`);
+      notify(`Withdrawal successful. New balance: $${balance.toFixed(2)}`, false);
+      render();
+    }
+
+    function doTransfer() {
+      const amt = parseAmount();
+      if (amt === null) return;
+      const to = document.getElementById("recipientInput").value.trim();
+      if (!to) { notify("Please enter a recipient account number.", true); return; }
+      if (to === account.id) { notify("Cannot transfer to the same account.", true); return; }
+      if (amt > 1000) { notify("Transfer limit ($1000.00) exceeded.", true); return; }
+      if (amt > balance) { notify("Insufficient funds.", true); return; }
+      balance -= amt;
+      logTx(`Transfer to ${to}: -$${amt.toFixed(2)}`);
+      notify(`Transfer successful to ${to}. New balance: $${balance.toFixed(2)}`, false);
+      render();
+    }
+
+    function toggleStatement() {
+      const box = document.getElementById("statementBox");
+      box.style.display = box.style.display === "block" ? "none" : "block";
+    }
+
+    function logout() {
+      sessionStorage.removeItem("activeAccount");
+      window.location.href = "login.html";
+    }
+
+    render();
+  </script>
+</body>
+</html>

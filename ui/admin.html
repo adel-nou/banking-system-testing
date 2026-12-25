@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Approval & Account Management</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 40px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      background: #fff;
+      width: 780px;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    h2 { margin: 0; color: #111827; font-size: 20px; }
+    #logoutBtn {
+      background: #e5e7eb; color: #111827; padding: 6px 14px; font-size: 13px;
+      border: none; border-radius: 6px; cursor: pointer; font-weight: 600;
+    }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+    th { background: #f9fafb; color: #374151; font-weight: 600; }
+    .badge {
+      padding: 3px 10px; border-radius: 999px; color: #fff; font-size: 12px; font-weight: 600;
+    }
+    .Verified { background: #16a34a; }
+    .Suspended { background: #ea580c; }
+    .Closed { background: #dc2626; }
+    .Unverified { background: #6b7280; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .actions button {
+      padding: 5px 9px; font-size: 12px; border: none; border-radius: 5px;
+      color: #fff; cursor: pointer; font-weight: 600;
+    }
+    .btn-verify { background: #16a34a; }
+    .btn-suspend { background: #ea580c; }
+    .btn-appeal { background: #2563eb; }
+    .btn-close { background: #dc2626; }
+    .actions button:disabled { background: #9ca3af; cursor: not-allowed; opacity: 0.65; }
+    .log-box {
+      background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px;
+      padding: 12px 16px; font-size: 13px; color: #374151;
+    }
+    .log-box ul { margin: 8px 0 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h2>Admin Account Management</h2>
+      <button id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Account #</th>
+          <th>Client Name</th>
+          <th>Status</th>
+          <th>Valid State Transitions</th>
+        </tr>
+      </thead>
+      <tbody id="accountsTable"></tbody>
+    </table>
+
+    <div class="log-box">
+      <strong>Activity / Audit Log</strong>
+      <ul id="auditLog"><li>Admin session started.</li></ul>
+    </div>
+  </div>
+
+  <script>
+    const accounts = [
+      { id: "ACC-1001", name: "John Doe",    status: "Verified" },
+      { id: "ACC-1002", name: "Omar Ali",    status: "Suspended" },
+      { id: "ACC-1003", name: "Mona Adel",   status: "Closed" },
+      { id: "ACC-1004", name: "Sara Hassan", status: "Unverified" }
+    ];
+
+    function render() {
+      const tbody = document.getElementById("accountsTable");
+      tbody.innerHTML = accounts.map((acc, idx) => `
+        <tr>
+          <td><strong>${acc.id}</strong></td>
+          <td>${acc.name}</td>
+          <td><span class="badge ${acc.status}">${acc.status}</span></td>
+          <td class="actions">
+            <button class="btn-verify"  ${acc.status !== "Unverified" ? "disabled" : ""} onclick="transition(${idx}, 'Verified', 'AdminVerify')">Verify</button>
+            <button class="btn-suspend" ${acc.status !== "Verified"   ? "disabled" : ""} onclick="transition(${idx}, 'Suspended', 'Violation')">Suspend</button>
+            <button class="btn-appeal"  ${acc.status !== "Suspended"  ? "disabled" : ""} onclick="transition(${idx}, 'Verified', 'Appeal')">Appeal</button>
+            <button class="btn-close"   ${acc.status === "Closed"     ? "disabled" : ""} onclick="transition(${idx}, 'Closed', '${acc.status === "Unverified" ? "AdminReject" : "AdminClose"}')">Close</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function transition(idx, nextState, trigger) {
+      const acc = accounts[idx];
+      const prev = acc.status;
+      acc.status = nextState;
+      const li = document.createElement("li");
+      li.textContent = `[${trigger}] ${acc.id} (${acc.name}): ${prev} → ${nextState}`;
+      document.getElementById("auditLog").prepend(li);
+      render();
+    }
+
+    function logout() {
+      sessionStorage.removeItem("activeAccount");
+      window.location.href = "login.html";
+    }
+
+    render();
+  </script>
+</body>
+</html>

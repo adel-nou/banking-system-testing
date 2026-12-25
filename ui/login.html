@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Banking System — Login</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      background: #f3f4f6;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #fff;
+      width: 380px;
+      padding: 28px;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+    h2 { margin: 0 0 20px; text-align: center; color: #111827; }
+    label { display: block; font-size: 13px; font-weight: 500; margin: 12px 0 4px; color: #374151; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .roles { display: flex; gap: 16px; margin-top: 6px; font-size: 14px; }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    #loginError {
+      margin-top: 12px;
+      padding: 9px 12px;
+      border-radius: 6px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      font-size: 13px;
+      display: none;
+    }
+    .hint {
+      margin-top: 16px;
+      font-size: 12px;
+      color: #6b7280;
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #e5e7eb;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Online Banking Login</h2>
+
+    <label for="clientId">Client ID</label>
+    <input id="clientId" type="text" placeholder="e.g. ACC-1001" />
+
+    <label for="password">Password / PIN</label>
+    <input id="password" type="password" placeholder="4–8 alphanumeric characters" />
+
+    <label>Select Role</label>
+    <div class="roles">
+      <label><input type="radio" name="role" value="Client" /> Client</label>
+      <label><input type="radio" name="role" value="Administrator" /> Administrator</label>
+    </div>
+
+    <button id="loginBtn" onclick="handleLogin()">Login</button>
+    <div id="loginError"></div>
+
+    <div class="hint">
+      <strong>Demo Clients (password: pass123):</strong><br />
+      ACC-1001 (Verified) · ACC-1002 (Suspended)<br />
+      ACC-1003 (Closed) · ACC-1004 (Unverified)<br />
+      <strong>Admin:</strong> ACC-9999 (password: admin123)
+    </div>
+  </div>
+
+  <script>
+    const ACCOUNTS = {
+      "ACC-1001": { name: "John Doe",     balance: 1000.00, status: "Verified",   pass: "pass123",  role: "Client" },
+      "ACC-1002": { name: "Omar Ali",     balance: 750.00,  status: "Suspended",  pass: "pass123",  role: "Client" },
+      "ACC-1003": { name: "Mona Adel",    balance: 300.00,  status: "Closed",     pass: "pass123",  role: "Client" },
+      "ACC-1004": { name: "Sara Hassan",  balance: 500.00,  status: "Unverified", pass: "pass123",  role: "Client" },
+      "ACC-9999": { name: "System Admin", balance: 0.00,    status: "Verified",   pass: "admin123", role: "Administrator" }
+    };
+
+    function showError(msg) {
+      const el = document.getElementById("loginError");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function handleLogin() {
+      const id = document.getElementById("clientId").value.trim();
+      const pass = document.getElementById("password").value;
+      const roleEl = document.querySelector('input[name="role"]:checked');
+
+      if (!id) return showError("Client ID cannot be blank.");
+      if (!/^ACC-\d{4}$/.test(id)) return showError("Invalid format. Expected format: ACC-XXXX.");
+      if (pass.length < 4) return showError("Password must be at least 4 characters long.");
+      if (pass.length > 8) return showError("Password cannot exceed 8 characters.");
+      if (!/^[a-zA-Z0-9]+$/.test(pass)) return showError("Password must contain alphanumeric characters only.");
+      if (!roleEl) return showError("Please select a user role.");
+
+      const acc = ACCOUNTS[id];
+      if (!acc || acc.pass !== pass) return showError("Invalid Client ID or password.");
+      if (acc.role !== roleEl.value) {
+  return showError("Selected role does not match this account.");
+}
+
+      sessionStorage.setItem("activeAccount", JSON.stringify({ id, ...acc, role: roleEl.value }));
+      window.location.href = roleEl.value === "Administrator" ? "admin.html" : "dashboard.html";
+    }
+  </script>
+</body>
+</html>
