@@ -1,4 +1,4 @@
-package banking;
+package bank;
 
 /**
  * Component for transaction verification and metrics logging (White-box testing target).

@@ -113,166 +113,166 @@
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="header">
-      <h2>Client Account</h2>
-      <button id="logoutBtn" onclick="logout()">Logout</button>
-    </div>
-
-    <div class="row"><span>Client Name</span><span id="clientName" class="value"></span></div>
-    <div class="row"><span>Account Number</span><span id="accountNumber" class="value"></span></div>
-    <div class="row"><span>Balance</span><span id="balanceDisplay" class="value"></span></div>
-    <div class="row"><span>Account Status</span><span id="statusLabel" class="badge"></span></div>
-
-    <hr />
-
-    <label for="amountInput">Amount ($)</label>
-    <input id="amountInput" type="text" placeholder="Enter amount (e.g. 200)" />
-
-    <label for="creditScoreInput">Credit Score (required for amounts over $500)</label>
-    <input id="creditScoreInput" type="text" placeholder="e.g. 650 (valid range 300-850)" />
-    <div class="credit-hint">High-value withdrawals/transfers over $500.00 require a credit score of 600 or above.</div>
-
-    <label for="recipientInput">Recipient Account (for Transfer)</label>
-    <input id="recipientInput" type="text" placeholder="e.g. ACC-2002" />
-
-    <div class="buttons">
-      <button id="depositBtn" onclick="doDeposit()">Deposit</button>
-      <button id="withdrawBtn" onclick="doWithdraw()">Withdraw</button>
-      <button id="transferBtn" onclick="doTransfer()">Transfer</button>
-    </div>
-    <button id="statementBtn" onclick="toggleStatement()">View Statement</button>
-
-    <div id="notification"></div>
-    <div id="statementBox"><strong>Recent Transactions:</strong><ul id="statementList"></ul></div>
+<div class="card">
+  <div class="header">
+    <h2>Client Account</h2>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
   </div>
 
-  <script>
-    const raw = sessionStorage.getItem("activeAccount");
-    if (!raw) {
-      window.location.href = "login.html";
+  <div class="row"><span>Client Name</span><span id="clientName" class="value"></span></div>
+  <div class="row"><span>Account Number</span><span id="accountNumber" class="value"></span></div>
+  <div class="row"><span>Balance</span><span id="balanceDisplay" class="value"></span></div>
+  <div class="row"><span>Account Status</span><span id="statusLabel" class="badge"></span></div>
+
+  <hr />
+
+  <label for="amountInput">Amount ($)</label>
+  <input id="amountInput" type="text" placeholder="Enter amount (e.g. 200)" />
+
+  <label for="creditScoreInput">Credit Score (required for amounts over $500)</label>
+  <input id="creditScoreInput" type="text" placeholder="e.g. 650 (valid range 300-850)" />
+  <div class="credit-hint">High-value withdrawals/transfers over $500.00 require a credit score of 600 or above.</div>
+
+  <label for="recipientInput">Recipient Account (for Transfer)</label>
+  <input id="recipientInput" type="text" placeholder="e.g. ACC-2002" />
+
+  <div class="buttons">
+    <button id="depositBtn" onclick="doDeposit()">Deposit</button>
+    <button id="withdrawBtn" onclick="doWithdraw()">Withdraw</button>
+    <button id="transferBtn" onclick="doTransfer()">Transfer</button>
+  </div>
+  <button id="statementBtn" onclick="toggleStatement()">View Statement</button>
+
+  <div id="notification"></div>
+  <div id="statementBox"><strong>Recent Transactions:</strong><ul id="statementList"></ul></div>
+</div>
+
+<script>
+  const raw = sessionStorage.getItem("activeAccount");
+  if (!raw) {
+    window.location.href = "login.html";
+  }
+  const account = JSON.parse(raw);
+  let balance = account.balance;
+  const status = account.status;
+  const history = [];
+
+  function render() {
+    document.getElementById("clientName").textContent = account.name;
+    document.getElementById("accountNumber").textContent = account.id;
+    document.getElementById("balanceDisplay").textContent = "$" + balance.toFixed(2);
+
+    const badge = document.getElementById("statusLabel");
+    badge.textContent = status;
+    badge.className = "badge " + status;
+
+    const dep = document.getElementById("depositBtn");
+    const wit = document.getElementById("withdrawBtn");
+    const trf = document.getElementById("transferBtn");
+
+    if (status === "Verified") {
+      dep.disabled = false; wit.disabled = false; trf.disabled = false;
+    } else if (status === "Suspended") {
+      dep.disabled = false; wit.disabled = true; trf.disabled = true;
+    } else {
+      dep.disabled = true; wit.disabled = true; trf.disabled = true;
     }
-    const account = JSON.parse(raw);
-    let balance = account.balance;
-    const status = account.status;
-    const history = [];
+  }
 
-    function render() {
-      document.getElementById("clientName").textContent = account.name;
-      document.getElementById("accountNumber").textContent = account.id;
-      document.getElementById("balanceDisplay").textContent = "$" + balance.toFixed(2);
+  function notify(msg, isError) {
+    const box = document.getElementById("notification");
+    box.textContent = msg;
+    box.className = isError ? "error" : "success";
+  }
 
-      const badge = document.getElementById("statusLabel");
-      badge.textContent = status;
-      badge.className = "badge " + status;
-
-      const dep = document.getElementById("depositBtn");
-      const wit = document.getElementById("withdrawBtn");
-      const trf = document.getElementById("transferBtn");
-
-      if (status === "Verified") {
-        dep.disabled = false; wit.disabled = false; trf.disabled = false;
-      } else if (status === "Suspended") {
-        dep.disabled = false; wit.disabled = true; trf.disabled = true;
-      } else {
-        dep.disabled = true; wit.disabled = true; trf.disabled = true;
-      }
+  function parseAmount() {
+    const rawVal = document.getElementById("amountInput").value.trim();
+    if (!rawVal) { notify("Please enter an amount.", true); return null; }
+    if (!/^-?\d+(\.\d{1,2})?$/.test(rawVal)) {
+      notify("Amount must be a valid number (max 2 decimals).", true); return null;
     }
+    const val = parseFloat(rawVal);
+    if (val <= 0) { notify("Amount must be greater than zero.", true); return null; }
+    return val;
+  }
 
-    function notify(msg, isError) {
-      const box = document.getElementById("notification");
-      box.textContent = msg;
-      box.className = isError ? "error" : "success";
+  // Mirrors bank.CreditScoreChecker.check(creditScore, amount, accountStatus)
+  function creditCheck(amount) {
+    if (status !== "Verified") {
+      notify("Transaction denied: account is not Verified.", true);
+      return false;
     }
-
-    function parseAmount() {
-      const rawVal = document.getElementById("amountInput").value.trim();
-      if (!rawVal) { notify("Please enter an amount.", true); return null; }
-      if (!/^-?\d+(\.\d{1,2})?$/.test(rawVal)) {
-        notify("Amount must be a valid number (max 2 decimals).", true); return null;
-      }
-      const val = parseFloat(rawVal);
-      if (val <= 0) { notify("Amount must be greater than zero.", true); return null; }
-      return val;
+    const rawScore = document.getElementById("creditScoreInput").value.trim();
+    if (amount <= 500) return true;
+    if (!rawScore) {
+      notify("Credit score is required for amounts over $500.00.", true);
+      return false;
     }
-
-    // Mirrors bank.CreditScoreChecker.check(creditScore, amount, accountStatus)
-    function creditCheck(amount) {
-      if (status !== "Verified") {
-        notify("Transaction denied: account is not Verified.", true);
-        return false;
-      }
-      const rawScore = document.getElementById("creditScoreInput").value.trim();
-      if (amount <= 500) return true;
-      if (!rawScore) {
-        notify("Credit score is required for amounts over $500.00.", true);
-        return false;
-      }
-      const score = Number(rawScore);
-      if (!Number.isInteger(score) || score < 300 || score > 850) {
-        notify("Invalid credit score. Score must be between 300 and 850.", true);
-        logTx(`Denied: invalid credit score (${rawScore}) for $${amount.toFixed(2)}`);
-        return false;
-      }
-      if (score < 600) {
-        notify("Transaction denied: Credit score below 600 threshold for high-value requests.", true);
-        logTx(`Denied: credit score ${score} below 600 for $${amount.toFixed(2)}`);
-        return false;
-      }
-      return true;
+    const score = Number(rawScore);
+    if (!Number.isInteger(score) || score < 300 || score > 850) {
+      notify("Invalid credit score. Score must be between 300 and 850.", true);
+      logTx(`Denied: invalid credit score (${rawScore}) for $${amount.toFixed(2)}`);
+      return false;
     }
-
-    function logTx(text) {
-      history.push(text);
-      document.getElementById("statementList").innerHTML = history.map(i => `<li>${i}</li>`).join("");
+    if (score < 600) {
+      notify("Transaction denied: Credit score below 600 threshold for high-value requests.", true);
+      logTx(`Denied: credit score ${score} below 600 for $${amount.toFixed(2)}`);
+      return false;
     }
+    return true;
+  }
 
-    function doDeposit() {
-      const amt = parseAmount();
-      if (amt === null) return;
-      balance += amt;
-      logTx(`Deposit: +$${amt.toFixed(2)}`);
-      notify(`Deposit successful. New balance: $${balance.toFixed(2)}`, false);
-      render();
-    }
+  function logTx(text) {
+    history.push(text);
+    document.getElementById("statementList").innerHTML = history.map(i => `<li>${i}</li>`).join("");
+  }
 
-    function doWithdraw() {
-      const amt = parseAmount();
-      if (amt === null) return;
-      if (amt > balance) { notify("Insufficient funds.", true); return; }
-      if (!creditCheck(amt)) return;
-      balance -= amt;
-      logTx(`Withdraw: -$${amt.toFixed(2)}`);
-      notify(`Withdrawal successful. New balance: $${balance.toFixed(2)}`, false);
-      render();
-    }
-
-    function doTransfer() {
-      const amt = parseAmount();
-      if (amt === null) return;
-      const to = document.getElementById("recipientInput").value.trim();
-      if (!to) { notify("Please enter a recipient account number.", true); return; }
-      if (to === account.id) { notify("Cannot transfer to the same account.", true); return; }
-      if (amt > 1000) { notify("Transfer limit ($1000.00) exceeded.", true); return; }
-      if (amt > balance) { notify("Insufficient funds.", true); return; }
-      if (!creditCheck(amt)) return;
-      balance -= amt;
-      logTx(`Transfer to ${to}: -$${amt.toFixed(2)}`);
-      notify(`Transfer successful to ${to}. New balance: $${balance.toFixed(2)}`, false);
-      render();
-    }
-
-    function toggleStatement() {
-      const box = document.getElementById("statementBox");
-      box.style.display = box.style.display === "block" ? "none" : "block";
-    }
-
-    function logout() {
-      sessionStorage.removeItem("activeAccount");
-      window.location.href = "login.html";
-    }
-
+  function doDeposit() {
+    const amt = parseAmount();
+    if (amt === null) return;
+    balance += amt;
+    logTx(`Deposit: +$${amt.toFixed(2)}`);
+    notify(`Deposit successful. New balance: $${balance.toFixed(2)}`, false);
     render();
-  </script>
+  }
+
+  function doWithdraw() {
+    const amt = parseAmount();
+    if (amt === null) return;
+    if (amt > balance) { notify("Insufficient funds.", true); return; }
+    if (!creditCheck(amt)) return;
+    balance -= amt;
+    logTx(`Withdraw: -$${amt.toFixed(2)}`);
+    notify(`Withdrawal successful. New balance: $${balance.toFixed(2)}`, false);
+    render();
+  }
+
+  function doTransfer() {
+    const amt = parseAmount();
+    if (amt === null) return;
+    const to = document.getElementById("recipientInput").value.trim();
+    if (!to) { notify("Please enter a recipient account number.", true); return; }
+    if (to === account.id) { notify("Cannot transfer to the same account.", true); return; }
+    if (amt > 1000) { notify("Transfer limit ($1000.00) exceeded.", true); return; }
+    if (amt > balance) { notify("Insufficient funds.", true); return; }
+    if (!creditCheck(amt)) return;
+    balance -= amt;
+    logTx(`Transfer to ${to}: -$${amt.toFixed(2)}`);
+    notify(`Transfer successful to ${to}. New balance: $${balance.toFixed(2)}`, false);
+    render();
+  }
+
+  function toggleStatement() {
+    const box = document.getElementById("statementBox");
+    box.style.display = box.style.display === "block" ? "none" : "block";
+  }
+
+  function logout() {
+    sessionStorage.removeItem("activeAccount");
+    window.location.href = "login.html";
+  }
+
+  render();
+</script>
 </body>
 </html>

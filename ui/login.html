@@ -67,68 +67,68 @@
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>Online Banking Login</h2>
+<div class="card">
+  <h2>Online Banking Login</h2>
 
-    <label for="clientId">Client ID</label>
-    <input id="clientId" type="text" placeholder="e.g. ACC-1001" />
+  <label for="clientId">Client ID</label>
+  <input id="clientId" type="text" placeholder="e.g. ACC-1001" />
 
-    <label for="password">Password / PIN</label>
-    <input id="password" type="password" placeholder="4–8 alphanumeric characters" />
+  <label for="password">Password / PIN</label>
+  <input id="password" type="password" placeholder="4–8 alphanumeric characters" />
 
-    <label>Select Role</label>
-    <div class="roles">
-      <label><input type="radio" name="role" value="Client" /> Client</label>
-      <label><input type="radio" name="role" value="Administrator" /> Administrator</label>
-    </div>
-
-    <button id="loginBtn" onclick="handleLogin()">Login</button>
-    <div id="loginError"></div>
-
-    <div class="hint">
-      <strong>Demo Clients (password: pass123):</strong><br />
-      ACC-1001 (Verified) · ACC-1002 (Suspended)<br />
-      ACC-1003 (Closed) · ACC-1004 (Unverified)<br />
-      <strong>Admin:</strong> ACC-9999 (password: admin123)
-    </div>
+  <label>Select Role</label>
+  <div class="roles">
+    <label><input type="radio" name="role" value="Client" /> Client</label>
+    <label><input type="radio" name="role" value="Administrator" /> Administrator</label>
   </div>
 
-  <script>
-    const ACCOUNTS = {
-      "ACC-1001": { name: "John Doe",     balance: 1000.00, status: "Verified",   pass: "pass123",  role: "Client" },
-      "ACC-1002": { name: "Omar Ali",     balance: 750.00,  status: "Suspended",  pass: "pass123",  role: "Client" },
-      "ACC-1003": { name: "Mona Adel",    balance: 300.00,  status: "Closed",     pass: "pass123",  role: "Client" },
-      "ACC-1004": { name: "Sara Hassan",  balance: 500.00,  status: "Unverified", pass: "pass123",  role: "Client" },
-      "ACC-9999": { name: "System Admin", balance: 0.00,    status: "Verified",   pass: "admin123", role: "Administrator" }
-    };
+  <button id="loginBtn" onclick="handleLogin()">Login</button>
+  <div id="loginError"></div>
 
-    function showError(msg) {
-      const el = document.getElementById("loginError");
-      el.textContent = msg;
-      el.style.display = "block";
-    }
+  <div class="hint">
+    <strong>Demo Clients (password: pass123):</strong><br />
+    ACC-1001 (Verified) · ACC-1002 (Suspended)<br />
+    ACC-1003 (Closed) · ACC-1004 (Unverified)<br />
+    <strong>Admin:</strong> ACC-9999 (password: admin123)
+  </div>
+</div>
 
-    function handleLogin() {
-      const id = document.getElementById("clientId").value.trim();
-      const pass = document.getElementById("password").value;
-      const roleEl = document.querySelector('input[name="role"]:checked');
+<script>
+  const ACCOUNTS = {
+    "ACC-1001": { name: "John Doe",     balance: 1000.00, status: "Verified",   pass: "pass123",  role: "Client" },
+    "ACC-1002": { name: "Omar Ali",     balance: 750.00,  status: "Suspended",  pass: "pass123",  role: "Client" },
+    "ACC-1003": { name: "Mona Adel",    balance: 300.00,  status: "Closed",     pass: "pass123",  role: "Client" },
+    "ACC-1004": { name: "Sara Hassan",  balance: 500.00,  status: "Unverified", pass: "pass123",  role: "Client" },
+    "ACC-9999": { name: "System Admin", balance: 0.00,    status: "Verified",   pass: "admin123", role: "Administrator" }
+  };
 
-      if (!id) return showError("Client ID cannot be blank.");
-      if (!/^ACC-\d{4}$/.test(id)) return showError("Invalid format. Expected format: ACC-XXXX.");
-      if (pass.length < 4) return showError("Password must be at least 4 characters long.");
-      if (pass.length > 8) return showError("Password cannot exceed 8 characters.");
-      if (!/^[a-zA-Z0-9]+$/.test(pass)) return showError("Password must contain alphanumeric characters only.");
-      if (!roleEl) return showError("Please select a user role.");
+  function showError(msg) {
+    const el = document.getElementById("loginError");
+    el.textContent = msg;
+    el.style.display = "block";
+  }
 
-      const acc = ACCOUNTS[id];
-      if (!acc || acc.pass !== pass) return showError("Invalid Client ID or password.");
-      if (acc.role !== roleEl.value) {
-  return showError("Selected role does not match this account.");
+  function handleLogin() {
+    const id = document.getElementById("clientId").value.trim();
+    const pass = document.getElementById("password").value;
+    const roleEl = document.querySelector('input[name="role"]:checked');
+
+    if (!id) return showError("Client ID cannot be blank.");
+    if (!/^ACC-\d{4}$/.test(id)) return showError("Invalid format. Expected format: ACC-XXXX.");
+    if (pass.length < 4) return showError("Password must be at least 4 characters long.");
+    if (pass.length > 8) return showError("Password cannot exceed 8 characters.");
+    if (!/^[a-zA-Z0-9]+$/.test(pass)) return showError("Password must contain alphanumeric characters only.");
+    if (!roleEl) return showError("Please select a user role.");
+
+    const acc = ACCOUNTS[id];
+    if (!acc || acc.pass !== pass) return showError("Invalid Client ID or password.");
+    if (acc.role !== roleEl.value) {
+return showError("Selected role does not match this account.");
 }
 
-      sessionStorage.setItem("activeAccount", JSON.stringify({ id, ...acc, role: roleEl.value }));
-      window.location.href = roleEl.value === "Administrator" ? "admin.html" : "dashboard.html";
-    }
-  </script>
+    sessionStorage.setItem("activeAccount", JSON.stringify({ id, ...acc, role: roleEl.value }));
+    window.location.href = roleEl.value === "Administrator" ? "admin.html" : "dashboard.html";
+  }
+</script>
 </body>
 </html>

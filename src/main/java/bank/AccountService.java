@@ -1,4 +1,4 @@
-package banking;
+package bank;
 
 import java.util.ArrayList;
 import java.util.List;

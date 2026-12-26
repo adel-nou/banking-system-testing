@@ -1,4 +1,4 @@
-package banking;
+package bank;
 
 /**
  * Controller class coordinating user actions (GUI requests) with services.

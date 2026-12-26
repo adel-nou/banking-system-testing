@@ -16,7 +16,7 @@ public class BankingUITest {
     void setUp() {
         ChromeOptions options = new ChromeOptions();
         // Remove the line below if you want to watch Chrome open live
-        options.addArguments("--headless=new");
+        //options.addArguments("--headless=new");
         driver = new ChromeDriver(options);
         driver.manage().timeouts().implicitlyWait(java.time.Duration.ofSeconds(3));
         loginUrl = Paths.get("ui/login.html").toAbsolutePath().toUri().toString();
@@ -35,6 +35,14 @@ public class BankingUITest {
             driver.findElement(By.cssSelector("input[name='role'][value='" + role + "']")).click();
         }
         driver.findElement(By.id("loginBtn")).click();
+        if ("Client".equals(role) && id.startsWith("ACC-")) {
+            waitForDashboard();
+        }
+    }
+
+    private void waitForDashboard() {
+        new org.openqa.selenium.support.ui.WebDriverWait(driver, java.time.Duration.ofSeconds(3))
+                .until(d -> !d.findElement(By.id("statusLabel")).getText().isEmpty());
     }
 
     @Test

@@ -1,4 +1,4 @@
-package banking;
+package bank;
 
 /**
  * Account class exactly as supplied in the instructor's BankingSystemCodePackage

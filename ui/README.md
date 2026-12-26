@@ -1,6 +1,6 @@
 # UI Files & Functional Testing (Section C)
 
-Self-contained HTML/CSS/JS banking UI implemented from the project Guidelines (Pages 1–3), tested with Selenium 4 + JUnit 5 in `src/test/java/bank/BankingUITest.java`.
+Self-contained HTML/CSS/JS bank UI implemented from the project Guidelines (Pages 1–3), tested with Selenium 4 + JUnit 5 in `src/test/java/bank/BankingUITest.java`.
 
 ## Pages
 | File | Description |

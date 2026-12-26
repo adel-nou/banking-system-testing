@@ -1,5 +1,6 @@
 package bank;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -9,7 +10,7 @@ class CreditScoreCheckerTest {
 
     @Test
     void verifiedClient_highValue_goodScore_isApproved() {
-        assertTrue(CreditScoreChecker.check(650, 600.00, "Verified"));
+        Assertions.assertTrue(CreditScoreChecker.check(650, 600.00, "Verified"));
     }
 
     @Test

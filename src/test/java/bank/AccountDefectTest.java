@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AccountDefectTest {
     private static final double DELTA = 0.0001;
-    private Account account;
+    private bank.Account account;
 
     @BeforeEach
     void setUp() {
-        account = new Account(100.00, "Verified");
+        account = new Account("ACC-1001", 100.00, "Verified");
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Mutants
 
-One folder per mutant, each holding a full copy of `Account.java` (package `banking`) with exactly one change.
+One folder per mutant, each holding a full copy of `Account.java` (package `bank`) with exactly one change.
 
 | IDs | Target |
 |---|---|
