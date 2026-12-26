@@ -3,7 +3,7 @@ package bank;
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
 
-class whitebox_testing {
+class WhiteBoxTest {
 
     private static final double DELTA = 0.0001;
 

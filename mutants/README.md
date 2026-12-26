@@ -9,4 +9,4 @@ One folder per mutant, each holding a full copy of `Account.java` (package `bank
 | M10 | Swapped guard order in `withdraw()` (equivalent) |
 | T1-T7 | Mutants of `transfer()` (T7 is equivalent) |
 
-Run them all: `run-mutants.ps1` (PowerShell) or `run-mutants.sh` (bash). Both copy each mutant over `src/main/java/bank/Account.java`, run `AccountTest` and `AccountTransferTest`, then restore the original. Results and justification: `docs/mutation.md`.
+Run them all: `run-mutants.ps1` (PowerShell) or `run-mutants.sh` (bash). Both copy each mutant over `src/main/java/bank/Account.java`, run `AccountTest` and `AccountTransferTest`, then restore the original.Results and justification: Section 7 of the final report.
